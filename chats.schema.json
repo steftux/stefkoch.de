@@ -1,22 +1,74 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "chats.schema.json",
-  "title": ".chats.json5 \u2014 project chat bindings",
-  "description": "Maps a project working directory to the chat rooms/groups where discussion around that code happens (Matrix, Telegram, IRC, Slack, Discord \u2014 any subset). JSON5 files are parsed first, then validated against this schema (e.g. with ajv). telegram.topics is the forum-group discriminator: present = group with topics, absent = plain group. Every chat block is optional; a block's presence binds that channel for the project.",
-  "type": "object",
-  "required": [
-    "project"
+  "title": ".chats.json5 — project chat bindings (v4)",
+  "description": "Maps project working directories to the chat rooms/groups where discussion around that code happens (Matrix, Telegram, IRC, Slack, Discord — any subset). JSON5 files are parsed first, then validated against this schema (e.g. with ajv). Version 4 adds the centralized .chats-parent.json5 form (kind: \"parent\"): one file in a home/parent repo whose projects[] array carries every child project's chat binding. The decentralized per-project form (no kind key) stays valid and unchanged from v3. telegram.topics is the forum-group discriminator: present = group with topics, absent = plain group. Every chat block is optional; a block's presence binds that channel for the project.",
+  "oneOf": [
+    { "$ref": "#/$defs/projectBinding" },
+    { "$ref": "#/$defs/parentBinding" }
   ],
-  "properties": {
-    "$schema": {
-      "type": "string",
-      "description": "Reference to this schema file."
+  "$defs": {
+    "projectBinding": {
+      "type": "object",
+      "description": "Decentralized form: one file per project repo (v1–v3 compatible, no kind key).",
+      "required": [
+        "project"
+      ],
+      "properties": {
+        "$schema": {
+          "type": "string",
+          "description": "Reference to this schema file."
+        },
+        "project": {
+          "type": "string",
+          "description": "Project name, usually the repo directory name."
+        },
+        "matrix": { "$ref": "#/$defs/matrixBinding" },
+        "telegram": { "$ref": "#/$defs/telegramBinding" },
+        "irc": { "$ref": "#/$defs/ircBinding" },
+        "slack": { "$ref": "#/$defs/slackBinding" },
+        "discord": { "$ref": "#/$defs/discordBinding" },
+        "teams": { "$ref": "#/$defs/teamsBinding" }
+      },
+      "additionalProperties": true
     },
-    "project": {
-      "type": "string",
-      "description": "Project name, usually the repo directory name."
+    "parentBinding": {
+      "type": "object",
+      "description": "Centralized form (.chats-parent.json5, v4): lives in the home/parent repo. projects[] carries every child project's binding; each entry must name its project. Serves ONLY as input for discovery (e.g. pi-project-switcher); it never replaces the switcher's own project list.",
+      "required": [
+        "kind",
+        "projects"
+      ],
+      "properties": {
+        "$schema": {
+          "type": "string",
+          "description": "Reference to this schema file."
+        },
+        "kind": {
+          "type": "string",
+          "const": "parent",
+          "description": "Discriminator: this is a centralized parent file, not a single-project binding."
+        },
+        "parent": {
+          "type": "string",
+          "description": "Optional display name of the parent repo (e.g. the home project name)."
+        },
+        "projects": {
+          "type": "array",
+          "description": "One entry per child project. Entries are full projectBinding payloads (project name required, chat blocks as in the decentralized form). Empty array = no bindings yet.",
+          "items": { "$ref": "#/$defs/projectBinding" },
+          "minItems": 0
+        },
+        "matrix": { "$ref": "#/$defs/matrixBinding" },
+        "telegram": { "$ref": "#/$defs/telegramBinding" },
+        "irc": { "$ref": "#/$defs/ircBinding" },
+        "slack": { "$ref": "#/$defs/slackBinding" },
+        "discord": { "$ref": "#/$defs/discordBinding" },
+        "teams": { "$ref": "#/$defs/teamsBinding" }
+      },
+      "additionalProperties": true
     },
-    "matrix": {
+    "matrixBinding": {
       "type": "object",
       "properties": {
         "spaceId": {
@@ -44,7 +96,7 @@
       ],
       "additionalProperties": true
     },
-    "telegram": {
+    "telegramBinding": {
       "type": "object",
       "description": "Telegram binding. topics present = forum/supergroup with topics; topics absent = plain group without topics.",
       "properties": {
@@ -94,7 +146,7 @@
       ],
       "additionalProperties": true
     },
-    "irc": {
+    "ircBinding": {
       "type": "object",
       "description": "IRC binding. IRC has no global ids: a network is named (often exposed via the NETWORK= ISUPPORT 005 numeric) and you connect to a specific server host; channels are #name (case-insensitive per casemapping). Identify by network + server + channel.",
       "properties": {
@@ -118,13 +170,13 @@
       ],
       "additionalProperties": true
     },
-    "slack": {
+    "slackBinding": {
       "type": "object",
-      "description": "Slack binding. Slack identifies workspaces (T-prefixed team id) and conversations via conversations.list: public channels C\u2026, private channels/groups G\u2026, DMs D\u2026. Ids are uppercase alphanumeric.",
+      "description": "Slack binding. Slack identifies workspaces (T-prefixed team id) and conversations via conversations.list: public channels C…, private channels/groups G…, DMs D…. Ids are uppercase alphanumeric.",
       "properties": {
         "workspaceId": {
           "type": "string",
-          "description": "Team/workspace id, T-prefixed (e.g. T0B7JBCDKC1). Shown in the workspace URL app.slack.com/client/<T\u2026>/<C\u2026>.",
+          "description": "Team/workspace id, T-prefixed (e.g. T0B7JBCDKC1). Shown in the workspace URL app.slack.com/client/<T…>/<C…>.",
           "pattern": "^T[A-Z0-9]+$"
         },
         "workspaceUrl": {
@@ -133,7 +185,7 @@
         },
         "channelId": {
           "type": "string",
-          "description": "Conversation id: C\u2026 public channel, G\u2026 private channel/group, D\u2026 DM.",
+          "description": "Conversation id: C… public channel, G… private channel/group, D… DM.",
           "pattern": "^[CGD][A-Z0-9]+$"
         },
         "channelName": {
@@ -147,7 +199,7 @@
       ],
       "additionalProperties": true
     },
-    "discord": {
+    "discordBinding": {
       "type": "object",
       "description": "Discord binding. Discord ids are 64-bit snowflakes, ALWAYS carried as strings (uint64 overflows JS safe integers). A channel is identified by guild_id + channel id.",
       "properties": {
@@ -174,9 +226,9 @@
       ],
       "additionalProperties": true
     },
-    "teams": {
+    "teamsBinding": {
       "type": "object",
-      "description": "Microsoft Teams binding (Graph API). A channel is identified by team id + channel id, both opaque GUID strings (GET /teams/{team-id}/channels/{channel-id}). team id == the id of the team's Microsoft 365 group. Messages inside a channel additionally carry a threadId (reply chains) \u2014 use only when binding to a specific reply chain.",
+      "description": "Microsoft Teams binding (Graph API). A channel is identified by team id + channel id, both opaque GUID strings (GET /teams/{team-id}/channels/{channel-id}). team id == the id of the team's Microsoft 365 group. Messages inside a channel additionally carry a threadId (reply chains) — use only when binding to a specific reply chain.",
       "properties": {
         "teamId": {
           "type": "string",
@@ -188,7 +240,7 @@
         },
         "channelId": {
           "type": "string",
-          "description": "Channel GUID (Graph: GET /teams/{team-id}/channels/{channel-id}) \u2014 or the 19:<id>@thread.tacv2 form used by message/thread contexts.",
+          "description": "Channel GUID (Graph: GET /teams/{team-id}/channels/{channel-id}) — or the 19:<id>@thread.tacv2 form used by message/thread contexts.",
           "pattern": "^([0-9a-fA-F-]{36}|19:[^@]+@thread\\.tacv2)$"
         },
         "channelName": {
@@ -197,7 +249,7 @@
         },
         "threadId": {
           "type": "string",
-          "description": "OPTIONAL reply-chain id \u2014 bind to a specific thread inside the channel instead of the whole channel (chatInfo.threadId)."
+          "description": "OPTIONAL reply-chain id — bind to a specific thread inside the channel instead of the whole channel (chatInfo.threadId)."
         }
       },
       "required": [
@@ -206,6 +258,5 @@
       ],
       "additionalProperties": true
     }
-  },
-  "additionalProperties": true
+  }
 }
