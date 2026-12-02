@@ -4,8 +4,12 @@
   "title": ".chats.json5 — project chat bindings (v4)",
   "description": "Maps project working directories to the chat rooms/groups where discussion around that code happens (Matrix, Telegram, IRC, Slack, Discord — any subset). JSON5 files are parsed first, then validated against this schema (e.g. with ajv). Version 4 adds the centralized .chats-parent.json5 form (kind: \"parent\"): one file in a home/parent repo whose projects[] array carries every child project's chat binding. The decentralized per-project form (no kind key) stays valid and unchanged from v3. telegram.topics is the forum-group discriminator: present = group with topics, absent = plain group. Every chat block is optional; a block's presence binds that channel for the project.",
   "oneOf": [
-    { "$ref": "#/$defs/projectBinding" },
-    { "$ref": "#/$defs/parentBinding" }
+    {
+      "$ref": "#/$defs/projectBinding"
+    },
+    {
+      "$ref": "#/$defs/parentBinding"
+    }
   ],
   "$defs": {
     "projectBinding": {
@@ -23,12 +27,24 @@
           "type": "string",
           "description": "Project name, usually the repo directory name."
         },
-        "matrix": { "$ref": "#/$defs/matrixBinding" },
-        "telegram": { "$ref": "#/$defs/telegramBinding" },
-        "irc": { "$ref": "#/$defs/ircBinding" },
-        "slack": { "$ref": "#/$defs/slackBinding" },
-        "discord": { "$ref": "#/$defs/discordBinding" },
-        "teams": { "$ref": "#/$defs/teamsBinding" }
+        "matrix": {
+          "$ref": "#/$defs/matrixBinding"
+        },
+        "telegram": {
+          "$ref": "#/$defs/telegramBinding"
+        },
+        "irc": {
+          "$ref": "#/$defs/ircBinding"
+        },
+        "slack": {
+          "$ref": "#/$defs/slackBinding"
+        },
+        "discord": {
+          "$ref": "#/$defs/discordBinding"
+        },
+        "teams": {
+          "$ref": "#/$defs/teamsBinding"
+        }
       },
       "additionalProperties": true
     },
@@ -56,15 +72,29 @@
         "projects": {
           "type": "array",
           "description": "One entry per child project. Entries are full projectBinding payloads (project name required, chat blocks as in the decentralized form). Empty array = no bindings yet.",
-          "items": { "$ref": "#/$defs/projectBinding" },
+          "items": {
+            "$ref": "#/$defs/projectBinding"
+          },
           "minItems": 0
         },
-        "matrix": { "$ref": "#/$defs/matrixBinding" },
-        "telegram": { "$ref": "#/$defs/telegramBinding" },
-        "irc": { "$ref": "#/$defs/ircBinding" },
-        "slack": { "$ref": "#/$defs/slackBinding" },
-        "discord": { "$ref": "#/$defs/discordBinding" },
-        "teams": { "$ref": "#/$defs/teamsBinding" }
+        "matrix": {
+          "$ref": "#/$defs/matrixBinding"
+        },
+        "telegram": {
+          "$ref": "#/$defs/telegramBinding"
+        },
+        "irc": {
+          "$ref": "#/$defs/ircBinding"
+        },
+        "slack": {
+          "$ref": "#/$defs/slackBinding"
+        },
+        "discord": {
+          "$ref": "#/$defs/discordBinding"
+        },
+        "teams": {
+          "$ref": "#/$defs/teamsBinding"
+        }
       },
       "additionalProperties": true
     },
@@ -89,6 +119,15 @@
         },
         "homeserver": {
           "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "active",
+            "inactive"
+          ],
+          "default": "active",
+          "description": "Lifecycle marker for the bound room. 'inactive' = the room's agent binding is suspended (no running pi process; the binding itself persists and the room reactivates automatically on the next message, resuming its stored session). Purely informational for discovery tooling; transport behavior is governed by the chat platform, not this file."
         }
       },
       "required": [
